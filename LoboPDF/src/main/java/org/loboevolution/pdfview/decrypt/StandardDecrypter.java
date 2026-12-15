@@ -389,7 +389,7 @@ public class StandardDecrypter implements PDFDecrypter {
 
         final Cipher cipher;
         if (this.encryptionAlgorithm.isRC4()) {
-            cipher = Cipher.getInstance(CIPHER_RC4);
+            cipher = createRC4Cipher();
             cipher.init(Cipher.DECRYPT_MODE, createRC4Key(decryptionKeyBytes));
         } else if (this.encryptionAlgorithm.isAES()) {
             cipher = createAESCipher();
@@ -1021,27 +1021,28 @@ public class StandardDecrypter implements PDFDecrypter {
     }
 
     /**
-     * Create a new RC4 cipher. Should always be available for supported
-     * platforms.
+     * Create an RC4 cipher required by legacy PDF encryption handlers.
      *
      * @return the cipher
      * @throws NoSuchAlgorithmException if the RC4 cipher is unavailable
      * @throws NoSuchPaddingException   should not happen, as no padding
      *                                  is specified
      */
+    @SuppressWarnings("java/weak-cryptographic-algorithm")
     private Cipher createRC4Cipher()
             throws NoSuchAlgorithmException, NoSuchPaddingException {
         return Cipher.getInstance(CIPHER_RC4);
     }
 
     /**
-     * Create a new AES cipher. Should always be available for supported
-     * platforms.
+     * Create an AES cipher using CBC and PKCS5 padding, as required by the
+     * PDF AESV2 encryption format.
      *
      * @return the new cipher
      * @throws NoSuchAlgorithmException if the AES cipher is unavailable
      * @throws NoSuchPaddingException   if the required padding is unavailable
      */
+    @SuppressWarnings("java/weak-cryptographic-algorithm")
     private Cipher createAESCipher()
             throws NoSuchAlgorithmException, NoSuchPaddingException {
         return Cipher.getInstance(CIPHER_AES);
@@ -1060,11 +1061,14 @@ public class StandardDecrypter implements PDFDecrypter {
     }
 
     /**
-     * Create an RC4 key
+     * Create an RC4 key for legacy PDFs whose encryption handler requires RC4.
+     * This is retained only for PDF compatibility and must not be used for new
+     * encryption formats.
      *
      * @param keyBytes the bytes for the key
      * @return the key
      */
+    @SuppressWarnings("java/weak-cryptographic-algorithm")
     private SecretKeySpec createRC4Key(final byte[] keyBytes) {
         return new SecretKeySpec(keyBytes, KEY_RC4);
     }
